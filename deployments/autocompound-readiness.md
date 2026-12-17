@@ -4,8 +4,13 @@ The staging application uses **Robinhood mainnet (4663)**. A live deployment
 uses real funds. The [staging deployment record](robinhood-staging-autocompound.json)
 identifies the separate router created at block 140647785. Its runtime hash,
 roles, dependencies, commission, catalog and 17 closed pool flags were verified
-on-chain. The keeper was zero at deployment. The simulations below describe
-local forks of this chain.
+on-chain. The keeper was zero at deployment. The guard was deployed at
+`0xB234201E1C874AB7dEC01ff28C3560eB5059Ba46` in block 140654353.
+The owner assigned it as keeper and enabled the 16 listed pools. LLY remains
+closed. All 19 transaction receipts and their canonical block hashes were
+checked at block 140655362. The deployment record includes the guard roles
+and activation transactions. The simulations below describe local forks
+of this chain.
 
 ## Two routers and explicit consent
 

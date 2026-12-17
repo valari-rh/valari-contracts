@@ -13,5 +13,151 @@
   "runtimeKeccak256": "0xd2d20e1f77eb5bdf2b6c88089716b84ebc4f61967a844aab29130ec3d87bbfa3",
   "creationInputSha256": "0674232e35e919a5dad5990b9cef11d8ec142438ed476919ac9f0ebe07698871",
   "initialPoolsClosed": 17,
-  "initialKeeper": "0x0000000000000000000000000000000000000000"
+  "initialKeeper": "0x0000000000000000000000000000000000000000",
+  "guard": {
+    "address": "0xB234201E1C874AB7dEC01ff28C3560eB5059Ba46",
+    "operator": "0x4cf786aa0D5C3A3278F39E4dF981d1F9019C7a9e",
+    "attestor": "0x21C9403Edf2E1872bCB6C8eD1f1A6638F5e00f8e",
+    "runtimeKeccak256": "0x4eeb282a0cf34fd48dbf6dda51d9c0e5b6ff9515359723880fbea325d6de7f98",
+    "transactionHash": "0xbd7bf7b113e9f7dd63eeaa08cab75d56927fbfb34edd2b9d05988e786d0eca83",
+    "blockNumber": 140654353,
+    "gasUsed": 621361,
+    "effectiveGasPriceWei": 20200000
+  },
+  "setKeeper": {
+    "transactionHash": "0x93ff217984e5f007484fc2fa812b0b6319086f0ffe01150343000836adf7772c",
+    "blockNumber": 140654548,
+    "gasUsed": 50498,
+    "effectiveGasPriceWei": 20202020
+  },
+  "poolActivations": [
+    {
+      "symbol": "META",
+      "poolId": "0x5875d407a42965b0e768c8925cea290e06fa50603ef34fc99eb92a1050e6ae36",
+      "transactionHash": "0xb891372b041a635f97efa43a4426144e93c7e3486e7424302454d7bae612cf70",
+      "blockNumber": 140654583,
+      "gasUsed": 35907,
+      "effectiveGasPriceWei": 20351500
+    },
+    {
+      "symbol": "SPY",
+      "poolId": "0xfe2a80bb5618fd14984b92ca6d45bf5ba67443ddb1435e28b2e48df2fc1526cd",
+      "transactionHash": "0x5ced5334d3302babc3246ebbf32b5a0ee394dc211d43bcea01bb7f73f5aeb19f",
+      "blockNumber": 140654619,
+      "gasUsed": 35907,
+      "effectiveGasPriceWei": 20236360
+    },
+    {
+      "symbol": "MSTR",
+      "poolId": "0x319bac87e616a89e241c10aeb8afd4892a852cdd8b373cd9765ecddc40b87cfe",
+      "transactionHash": "0x8e8c38ad5c3a3a3546c59d39e6b6666402d549f97331618a6b04941db065bed4",
+      "blockNumber": 140654651,
+      "gasUsed": 35907,
+      "effectiveGasPriceWei": 20224240
+    },
+    {
+      "symbol": "SPCX",
+      "poolId": "0xcb6ffbcc84359535c2cc0a5688c0a76520ea6e0a4820fddd3ac8d7880e576370",
+      "transactionHash": "0xb654fc32ce209d612f26caa0cf1e982ef402363f41a869f9ac757f0460d1ba1f",
+      "blockNumber": 140654684,
+      "gasUsed": 35907,
+      "effectiveGasPriceWei": 20212120
+    },
+    {
+      "symbol": "NVDA",
+      "poolId": "0x3bb34a44f1b2b5f32c034c38a53065a521a47b199700fa9bd19d60985ff24bf1",
+      "transactionHash": "0x145863e741bde4ec2bd20ba26c843794fbe11e37c9c7a65e21cc5e214a76963a",
+      "blockNumber": 140654717,
+      "gasUsed": 35895,
+      "effectiveGasPriceWei": 20416140
+    },
+    {
+      "symbol": "GOOGL",
+      "poolId": "0xd4ecb79fdc521d7725d22b33ed43cb4e47aa96bfad76aa29577e3151f723ac5e",
+      "transactionHash": "0x9b820a103c9392830f5ceeffadbaf1a41f0064d5ff1528bad034a44bb8204b9b",
+      "blockNumber": 140654747,
+      "gasUsed": 35907,
+      "effectiveGasPriceWei": 20210100
+    },
+    {
+      "symbol": "TSLA",
+      "poolId": "0x8517f8071ae5b831b738052f12125e8e3d6c158b78728aa44ce3b25e5104d32e",
+      "transactionHash": "0x517aa762955ae5a871b3a82c881959c0532bdb969ab425c11a2c376eebb6de34",
+      "blockNumber": 140654779,
+      "gasUsed": 35907,
+      "effectiveGasPriceWei": 20224240
+    },
+    {
+      "symbol": "AAPL",
+      "poolId": "0xc748f4671a867db48b552f6b7650bf3255e05f80f00e3f7aad1b17ccb7898fdb",
+      "transactionHash": "0x1637f46fa23132bc7647daebbc75c9b345ec23aad3bdd25382a0b18eee253fce",
+      "blockNumber": 140654814,
+      "gasUsed": 35907,
+      "effectiveGasPriceWei": 20482800
+    },
+    {
+      "symbol": "COIN",
+      "poolId": "0x007a13fa152f6dc383cad20a8eaab4e1e2538b606936eae2a424f8aa47d6db31",
+      "transactionHash": "0xa0f1ccb0d9d3e502db7a3206bfc46e0b581929d06ce768d8d901f62555b2c460",
+      "blockNumber": 140654848,
+      "gasUsed": 35895,
+      "effectiveGasPriceWei": 20238380
+    },
+    {
+      "symbol": "PLTR",
+      "poolId": "0xee430ee1003e1985e1828a01b9a20dad67ad4302994fe2abb4a173de4ac54623",
+      "transactionHash": "0x0250e7ea62036b7dc4ae1df701b07c1d3995bc2cd5a1e6692b8cd309f56f2533",
+      "blockNumber": 140654884,
+      "gasUsed": 35895,
+      "effectiveGasPriceWei": 20214140
+    },
+    {
+      "symbol": "INTC",
+      "poolId": "0xf2e329e631d0fb315a5c563ee3a9120f24822b5ef6c502a91cb56b174d5d8c22",
+      "transactionHash": "0xba8d9705fbc0989599a52d02f53b02605e82b1fdd5d9ae3194efdaf943704f5c",
+      "blockNumber": 140654917,
+      "gasUsed": 35907,
+      "effectiveGasPriceWei": 20258580
+    },
+    {
+      "symbol": "ANT",
+      "poolId": "0x2f7a8107d478db53f870fbd973b95cf7ad6baeb7ed5d9bf3a04927e1700d7988",
+      "transactionHash": "0x2208ecd87d6b5d73b6b369c749202ef71b1bfca60a86a610beadb50fa21e132d",
+      "blockNumber": 140654952,
+      "gasUsed": 35907,
+      "effectiveGasPriceWei": 20331300
+    },
+    {
+      "symbol": "AMD",
+      "poolId": "0xde9f85fdd9e05a943a52f2c69ffafe3064a3287df03d02c9b431bc92d4781274",
+      "transactionHash": "0x51f25514e18ed2c19cfd46887580847e3edab1b4e9517e21efc1d28bc14d5879",
+      "blockNumber": 140654984,
+      "gasUsed": 35907,
+      "effectiveGasPriceWei": 20236360
+    },
+    {
+      "symbol": "MSFT",
+      "poolId": "0x9194a557b6a6bb2236b49ea7e2bbccec5d3eeb705aef00903be4b3de1d949579",
+      "transactionHash": "0x0deac0b72bc31892817ffe2b1b4c2de460d7874540a6bf4d00b4cdcf34cd5646",
+      "blockNumber": 140655016,
+      "gasUsed": 35895,
+      "effectiveGasPriceWei": 20266660
+    },
+    {
+      "symbol": "LMT",
+      "poolId": "0x0b118d2480ebdb11374d3ad2ea1b935e9458a9f704222004b3b8de07bc98f1eb",
+      "transactionHash": "0x525f1152aae4be34c6898ea6b0fbdb9ca24cee3f54cca0a72e5f60278130a208",
+      "blockNumber": 140655046,
+      "gasUsed": 35907,
+      "effectiveGasPriceWei": 20264640
+    },
+    {
+      "symbol": "USO",
+      "poolId": "0x1f2ad5a274a776d8e1408292bde1d92d8fa7b6444acf14ad60b9c3e4e5b66420",
+      "transactionHash": "0x0548bf393be3323c42c395008041108a5faa1bcbc6882367e54823af19802b06",
+      "blockNumber": 140655080,
+      "gasUsed": 35907,
+      "effectiveGasPriceWei": 20339380
+    }
+  ]
 }
