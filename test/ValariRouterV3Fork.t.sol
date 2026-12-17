@@ -484,8 +484,10 @@ contract ValariRouterV3ForkTest is ValariRouterV3ForkBase {
         bytes32[] memory ids = vm.parseJsonBytes32Array(curated, ".poolIds");
         bytes32[] memory full =
             vm.parseJsonBytes32Array(vm.readFile("config/robinhood.json"), ".poolIds");
+        // V3 added ANT/USDG after the historical 100-pool snapshot was written.
+        bytes32 antPool = 0x2f7a8107d478db53f870fbd973b95cf7ad6baeb7ed5d9bf3a04927e1700d7988;
         assertEq(deployed.poolCount(), ids.length);
-        assertLt(ids.length, full.length, "curated is a strict subset of the full catalog");
+        assertLt(ids.length, full.length, "curated catalog is smaller than the full snapshot");
         assertEq(deployed.owner(), deployed.feeRecipient());
         assertEq(address(deployed.positionManager()), POSITION_MANAGER);
         assertEq(address(deployed.stateView()), STATE_VIEW);
@@ -496,8 +498,9 @@ contract ValariRouterV3ForkTest is ValariRouterV3ForkBase {
             for (uint256 j; j < full.length && !inFull; ++j) {
                 inFull = full[j] == ids[i];
             }
-            assertTrue(inFull, "every curated pool is in the full catalog");
+            assertTrue(inFull || ids[i] == antPool, "curated pool is in the snapshot or is ANT");
         }
+        assertEq(Currency.unwrap(deployed.getPoolKey(antPool).currency0), USDG);
         assertEq(deployed.stockPoolCount(GOOGL), 1);
         assertEq(deployed.getStockPoolIds(GOOGL, 0, 1)[0], GOOGL_POOL);
         assertEq(deployed.stockPoolCount(NVDA), 1);

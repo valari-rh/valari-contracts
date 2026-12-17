@@ -1,0 +1,17 @@
+{
+  "chainId": 4663,
+  "contract": "ValariAutoCompoundRouter",
+  "address": "0xACe224fcfa127c50bBFB6139c228040f2e83Bef3",
+  "legacyV3": "0x4Fe8ccbc4Ac98D68b69DbF9c2fbc13F8BdCA915d",
+  "deployer": "0x09D08d66dF2ebE0DB3D589Ac528Fd589E064C5A2",
+  "transactionHash": "0x3f8a118129d5c78287427ee4a46da087c8580276ab0cebc2ab961de2d7d973c8",
+  "blockNumber": 140647785,
+  "blockHash": "0x988cc62a9a636f3b10f7c8359c295f4e661d37a65c6d773702549977decc0a3a",
+  "gasUsed": 8034815,
+  "effectiveGasPriceWei": 20226260,
+  "runtimeBytes": 24468,
+  "runtimeKeccak256": "0xd2d20e1f77eb5bdf2b6c88089716b84ebc4f61967a844aab29130ec3d87bbfa3",
+  "creationInputSha256": "0674232e35e919a5dad5990b9cef11d8ec142438ed476919ac9f0ebe07698871",
+  "initialPoolsClosed": 17,
+  "initialKeeper": "0x0000000000000000000000000000000000000000"
+}

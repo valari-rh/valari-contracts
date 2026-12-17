@@ -155,9 +155,8 @@ contract ApproveHookToken {
     }
 }
 
-/// @notice The ValariRouter integration suite, run against ValariRouterV3, plus the V3 changes.
-/// @dev Real Uniswap v4 core, periphery and Permit2.
-contract ValariRouterV3Test is Test, DeployPermit2, IUnlockCallback {
+/// @dev Shared fixture with real Uniswap v4 core, periphery and Permit2.
+abstract contract ValariRouterV3Fixture is Test, DeployPermit2, IUnlockCallback {
     using BalanceDeltaLibrary for BalanceDelta;
 
     PoolManager internal manager;
@@ -198,13 +197,17 @@ contract ValariRouterV3Test is Test, DeployPermit2, IUnlockCallback {
         poolId = keccak256(abi.encode(key));
         PoolKey[] memory pools = new PoolKey[](1);
         pools[0] = key;
-        router = new ValariRouterV3(positionManager, stateView, address(token0), pools);
+        router = _deployRouter(pools);
         assertEq(router.feeRecipient(), address(this));
         router.setFeeRecipient(feeRecipient);
         _fund(alice);
         _fund(bob);
         token0.mint(address(this), INITIAL_BALANCE);
         token1.mint(address(this), INITIAL_BALANCE);
+    }
+
+    function _deployRouter(PoolKey[] memory pools) internal virtual returns (ValariRouterV3) {
+        return new ValariRouterV3(positionManager, stateView, address(token0), pools);
     }
 
     function _fund(address user) internal {
@@ -258,6 +261,44 @@ contract ValariRouterV3Test is Test, DeployPermit2, IUnlockCallback {
         );
     }
 
+    function unlockCallback(bytes calldata data) external returns (bytes memory) {
+        require(msg.sender == address(manager), "only pool manager");
+        (bool donate, bool zeroForOne, uint256 amount0, uint256 amount1) =
+            abi.decode(data, (bool, bool, uint256, uint256));
+        BalanceDelta delta;
+        if (donate) {
+            delta = manager.donate(key, amount0, amount1, "");
+        } else {
+            delta = manager.swap(
+                key,
+                SwapParams({
+                    zeroForOne: zeroForOne,
+                    amountSpecified: -int256(amount0),
+                    sqrtPriceLimitX96: zeroForOne
+                        ? TickMath.MIN_SQRT_PRICE + 1
+                        : TickMath.MAX_SQRT_PRICE - 1
+                }),
+                ""
+            );
+        }
+        _settle(key.currency0, delta.amount0());
+        _settle(key.currency1, delta.amount1());
+        return "";
+    }
+
+    function _settle(Currency currency, int128 delta) internal {
+        if (delta < 0) {
+            manager.sync(currency);
+            RouterTestToken(Currency.unwrap(currency))
+                .transfer(address(manager), uint256(-int256(delta)));
+            manager.settle();
+        } else if (delta > 0) {
+            manager.take(currency, address(this), uint128(delta));
+        }
+    }
+}
+
+contract ValariRouterV3Test is ValariRouterV3Fixture {
     function testOpenTwoSidedPositionCustodiedForUserAndRefundsUnspentBudgets() public {
         ValariRouterV3.DepositQuote memory quote =
             router.previewDeposit(poolId, BUDGET, 2 * BUDGET, -600, 600);
@@ -2706,41 +2747,5 @@ contract ValariRouterV3Test is Test, DeployPermit2, IUnlockCallback {
         assertEq(payout.fees1, 0);
         assertEq(stock.balanceOf(alice) - before, principal1 - 2);
         assertTrue(router.getPosition(tokenId).closed);
-    }
-
-    function unlockCallback(bytes calldata data) external returns (bytes memory) {
-        require(msg.sender == address(manager), "only pool manager");
-        (bool donate, bool zeroForOne, uint256 amount0, uint256 amount1) =
-            abi.decode(data, (bool, bool, uint256, uint256));
-        BalanceDelta delta;
-        if (donate) {
-            delta = manager.donate(key, amount0, amount1, "");
-        } else {
-            delta = manager.swap(
-                key,
-                SwapParams({
-                    zeroForOne: zeroForOne,
-                    amountSpecified: -int256(amount0),
-                    sqrtPriceLimitX96: zeroForOne
-                        ? TickMath.MIN_SQRT_PRICE + 1
-                        : TickMath.MAX_SQRT_PRICE - 1
-                }),
-                ""
-            );
-        }
-        _settle(key.currency0, delta.amount0());
-        _settle(key.currency1, delta.amount1());
-        return "";
-    }
-
-    function _settle(Currency currency, int128 delta) internal {
-        if (delta < 0) {
-            manager.sync(currency);
-            RouterTestToken(Currency.unwrap(currency))
-                .transfer(address(manager), uint256(-int256(delta)));
-            manager.settle();
-        } else if (delta > 0) {
-            manager.take(currency, address(this), uint128(delta));
-        }
     }
 }

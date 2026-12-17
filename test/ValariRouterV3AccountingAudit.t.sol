@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: UNLICENSED
 pragma solidity 0.8.26;
 
+import {TickMath} from "@uniswap/v4-core/src/libraries/TickMath.sol";
 import {IERC20} from "@openzeppelin/contracts/token/ERC20/IERC20.sol";
 import {ValariRouterV3Test} from "./ValariRouterV3.t.sol";
 import {ValariRouterV3} from "../src/ValariRouterV3.sol";
@@ -22,7 +23,15 @@ contract ValariRouterV3AccountingAuditTest is ValariRouterV3Test {
         uint256 totalCredit1;
     }
 
+    function testAuditAccountingAtRepeatedDirectionalPriceLimit() public {
+        _checkAccountingConservation(549263211195628536758860300338521753087);
+    }
+
     function testFuzzAuditAccountingConservationAcrossOverlappingRanges(uint256 seed) public {
+        _checkAccountingConservation(seed);
+    }
+
+    function _checkAccountingConservation(uint256 seed) private {
         (uint256 aliceId,,,) = _open(alice, BUDGET, BUDGET, -120, 120);
         (uint256 bobId,,,) = _open(bob, 4 * BUDGET, 4 * BUDGET, -1200, 1200);
         token0.mint(address(router), DUST0);
@@ -42,7 +51,7 @@ contract ValariRouterV3AccountingAuditTest is ValariRouterV3Test {
             if (i == 6) router.setFeeRecipient(replacement);
             bool zeroForOne = seed & 1 != 0;
             uint256 swapAmount = bound(seed >> 8, 1, 80 ether);
-            manager.unlock(abi.encode(false, zeroForOne, swapAmount, uint256(0)));
+            _swapUnlessAtDirectionalLimit(zeroForOne, swapAmount);
 
             // Donations are credited only to currently active ranges. PoolManager
             // rejects donations while no liquidity is active, so skip that state.
@@ -71,6 +80,13 @@ contract ValariRouterV3AccountingAuditTest is ValariRouterV3Test {
         assertEq(token1.balanceOf(address(router)), DUST1);
         _assertAggregateCredit(feeRecipient, replacement);
         _assertNoAllowances();
+    }
+
+    function _swapUnlessAtDirectionalLimit(bool zeroForOne, uint256 amount) private {
+        (uint160 price,,,) = stateView.getSlot0(key.toId());
+        // The fixture's swap reverts at equality. A swap in the other direction can still run.
+        uint160 limit = zeroForOne ? TickMath.MIN_SQRT_PRICE + 1 : TickMath.MAX_SQRT_PRICE - 1;
+        if (price != limit) manager.unlock(abi.encode(false, zeroForOne, amount, uint256(0)));
     }
 
     function _assertClosedAccounting(uint256 aliceId, uint256 bobId, address replacement)

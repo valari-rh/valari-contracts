@@ -141,7 +141,7 @@ contract ValariRouterV3 is ReentrancyGuard, Ownable2Step {
     mapping(bytes32 poolId => bool disabled) public depositsDisabled;
     /// @notice Pools whose depositors may take their LP NFT out of custody with ejectPosition.
     mapping(bytes32 poolId => bool enabled) public ejectEnabled;
-    mapping(uint256 => DepositRecord) private _deposits;
+    mapping(uint256 => DepositRecord) internal _deposits;
     uint256[] private _positionIds;
     mapping(address => uint256[]) private _depositorPositionIds;
 
@@ -257,7 +257,7 @@ contract ValariRouterV3 is ReentrancyGuard, Ownable2Step {
     /// @dev Append-only: listed pools can never be removed or changed, so positions already
     /// open are unaffected. A stock may be listed under several fee tiers or tick spacings;
     /// each is its own pool with its own ID.
-    function addPool(PoolKey calldata key) external onlyOwner nonReentrant returns (bytes32) {
+    function addPool(PoolKey calldata key) public virtual onlyOwner nonReentrant returns (bytes32) {
         return _addPool(key, stateView, usdg);
     }
 
@@ -310,8 +310,32 @@ contract ValariRouterV3 is ReentrancyGuard, Ownable2Step {
         uint160 sqrtPriceMinX96,
         uint160 sqrtPriceMaxX96,
         uint256 deadline
+    ) external returns (uint256 tokenId, uint128 liquidity, uint256 amount0, uint256 amount1) {
+        return _openPosition(
+            poolId,
+            amount0Max,
+            amount1Max,
+            tickLower,
+            tickUpper,
+            minLiquidity,
+            sqrtPriceMinX96,
+            sqrtPriceMaxX96,
+            deadline
+        );
+    }
+
+    function _openPosition(
+        bytes32 poolId,
+        uint128 amount0Max,
+        uint128 amount1Max,
+        int24 tickLower,
+        int24 tickUpper,
+        uint128 minLiquidity,
+        uint160 sqrtPriceMinX96,
+        uint160 sqrtPriceMaxX96,
+        uint256 deadline
     )
-        external
+        internal
         nonReentrant
         returns (uint256 tokenId, uint128 liquidity, uint256 amount0, uint256 amount1)
     {
@@ -324,11 +348,8 @@ contract ValariRouterV3 is ReentrancyGuard, Ownable2Step {
         if (depositsDisabled[poolId]) revert DepositsDisabled(poolId);
         DepositQuote memory quote =
             previewDeposit(poolId, amount0Max, amount1Max, tickLower, tickUpper);
-        if (quote.sqrtPriceX96 < sqrtPriceMinX96 || quote.sqrtPriceX96 > sqrtPriceMaxX96) {
-            revert PriceOutOfBounds(quote.sqrtPriceX96, sqrtPriceMinX96, sqrtPriceMaxX96);
-        }
+        _checkQuote(quote, sqrtPriceMinX96, sqrtPriceMaxX96, minLiquidity);
         liquidity = quote.liquidity;
-        if (liquidity < minLiquidity) revert LiquidityBelowMinimum(liquidity, minLiquidity);
 
         IERC20 token0 = IERC20(Currency.unwrap(key.currency0));
         IERC20 token1 = IERC20(Currency.unwrap(key.currency1));
@@ -352,10 +373,7 @@ contract ValariRouterV3 is ReentrancyGuard, Ownable2Step {
         // The transfers and approvals above are the only foreign calls since the quote. If one
         // of them moved the pool, the bounds were checked against a price the mint would not
         // execute at; nothing foreign runs between this read and the mint.
-        (uint160 mintPrice,,,) = stateView.getSlot0(PoolId.wrap(poolId));
-        if (mintPrice != quote.sqrtPriceX96) {
-            revert PriceOutOfBounds(mintPrice, quote.sqrtPriceX96, quote.sqrtPriceX96);
-        }
+        _checkCurrentPrice(poolId, quote.sqrtPriceX96);
         // Sample after token callbacks/approvals, immediately before the mint.
         tokenId = positionManager.nextTokenId();
         positionManager.modifyLiquidities(
@@ -386,10 +404,29 @@ contract ValariRouterV3 is ReentrancyGuard, Ownable2Step {
         record.amount1Deposited = amount1.toUint128();
         _positionIds.push(tokenId);
         _depositorPositionIds[msg.sender].push(tokenId);
+        _onOpen(tokenId);
         emit PositionOpened(
             msg.sender, tokenId, poolId, tickLower, tickUpper, liquidity, amount0, amount1
         );
     }
+
+    function _checkQuote(DepositQuote memory quote, uint160 lower, uint160 upper, uint128 minimum)
+        internal
+        pure
+    {
+        if (quote.sqrtPriceX96 < lower || quote.sqrtPriceX96 > upper) {
+            revert PriceOutOfBounds(quote.sqrtPriceX96, lower, upper);
+        }
+        if (quote.liquidity < minimum) revert LiquidityBelowMinimum(quote.liquidity, minimum);
+    }
+
+    function _checkCurrentPrice(bytes32 poolId, uint160 expected) internal view {
+        (uint160 price,,,) = stateView.getSlot0(PoolId.wrap(poolId));
+        if (price != expected) revert PriceOutOfBounds(price, expected, expected);
+    }
+
+    /// @dev Derived routers may record position preferences under the same reentrancy guard.
+    function _onOpen(uint256) internal virtual {}
 
     /// @notice Update the recipient of future commissions; existing credits keep their owner.
     function setFeeRecipient(address newRecipient) external onlyOwner nonReentrant {
@@ -415,7 +452,9 @@ contract ValariRouterV3 is ReentrancyGuard, Ownable2Step {
         // Solvency is checked per withdrawal, not against the aggregate liability: should an
         // issuer ever remove tokens from the router, what remains stays claimable instead of
         // every recipient's credit in that token freezing at once.
-        if (beforeBalance < amount) revert InsufficientProceeds();
+        if (beforeBalance < amount || beforeBalance - amount < _reservedBalance(token)) {
+            revert InsufficientProceeds();
+        }
 
         // Effects before interactions; a failed transfer restores both liabilities.
         claimableCommission[msg.sender][token] = credit - amount;
@@ -423,6 +462,10 @@ contract ValariRouterV3 is ReentrancyGuard, Ownable2Step {
         currency.safeTransfer(to, amount);
         _checkRetained(currency, beforeBalance - amount);
         emit CommissionWithdrawn(msg.sender, token, to, amount);
+    }
+
+    function _reservedBalance(address) internal view virtual returns (uint256) {
+        return 0;
     }
 
     /// @notice Pay the user's net LP fees and accrue Valari's 10% commission for later withdrawal.
@@ -488,8 +531,8 @@ contract ValariRouterV3 is ReentrancyGuard, Ownable2Step {
         emit PositionEjected(record.depositor, tokenId, to);
     }
 
-    /// @notice The collection step of ejectPosition. Callable only by the router itself, so
-    /// that a failure can be caught; the caller's authority was checked by ejectPosition.
+    /// @notice Self-only fee collection after the calling entry point checks authority.
+    /// @dev Eject can catch a failed payout. A derived router can retain fees using a zero to.
     function collectForEject(uint256 tokenId, address to) external returns (Payout memory) {
         if (msg.sender != address(this)) revert OnlySelf();
         return _collect(_deposits[tokenId], tokenId, to);
@@ -505,6 +548,7 @@ contract ValariRouterV3 is ReentrancyGuard, Ownable2Step {
         return _collect(record, tokenId, to);
     }
 
+    /// @dev A zero destination retains the net fees for a derived router to account for.
     function _collect(DepositRecord storage record, uint256 tokenId, address to)
         private
         returns (Payout memory payout)
@@ -532,6 +576,7 @@ contract ValariRouterV3 is ReentrancyGuard, Ownable2Step {
             revert UnexpectedPosition();
         }
         _distribute(record, payout, to, token0, token1, before0, before1);
+        if (to == address(0)) return payout;
         emit FeesCollected(
             record.depositor,
             tokenId,
@@ -775,6 +820,10 @@ contract ValariRouterV3 is ReentrancyGuard, Ownable2Step {
         record = _deposits[tokenId];
         if (record.depositor == address(0)) revert UnknownPosition(tokenId);
         if (record.depositor != msg.sender) revert NotPositionOwner();
+        _checkCustody(record, tokenId);
+    }
+
+    function _checkCustody(DepositRecord storage record, uint256 tokenId) internal view {
         if (record.closed) revert PositionClosed();
         if (_ownerOf(tokenId) != address(this)) revert UnexpectedPosition();
     }
@@ -826,6 +875,7 @@ contract ValariRouterV3 is ReentrancyGuard, Ownable2Step {
         address recipient = feeRecipient;
         _accrueCommission(recipient, address(token0), payout.commission0);
         _accrueCommission(recipient, address(token1), payout.commission1);
+        if (to == address(0)) return;
         if (payout.amount0 != 0) token0.safeTransfer(to, payout.amount0);
         if (payout.amount1 != 0) token1.safeTransfer(to, payout.amount1);
         _checkRetained(token0, before0 + payout.commission0);
@@ -850,7 +900,7 @@ contract ValariRouterV3 is ReentrancyGuard, Ownable2Step {
     /// @dev A payout destination chosen by the beneficiary. The router itself is refused: its
     /// balance is how payouts are measured. The protocol contracts are refused as well, as
     /// they are everywhere else an address is taken; tokens or an NFT sent to them are lost.
-    function _checkRecipient(address to) private view {
+    function _checkRecipient(address to) internal view {
         if (
             to == address(0) || to == address(this) || to == address(positionManager)
                 || to == address(poolManager) || to == address(permit2)
@@ -943,7 +993,7 @@ contract ValariRouterV3 is ReentrancyGuard, Ownable2Step {
         }
     }
 
-    function _approve(IERC20 token, uint128 amount) private {
+    function _approve(IERC20 token, uint128 amount) internal {
         token.forceApprove(address(permit2), amount);
         // Permit2 treats a zero expiration as block.timestamp. No authority is
         // retained after this transaction; zero amounts revoke the remainder.
