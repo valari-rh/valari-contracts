@@ -338,3 +338,82 @@ Manticore, Echidna, a Trail of Bits-style differential review) and
 `audit/2026-10-14` (a re-run of the tooling on byte-identical source). This
 implementation has automated tests and tool-assisted reviews; it has not
 received an independent external security audit.
+
+## Optional staging auto-rebalancing
+
+`ValariStrategyFactory` is a fixed module and registry for single-range LP
+positions. It creates a separate ERC-1167 clone of `ValariPositionAccount`
+for each signed open. The signing wallet owns the account for its lifetime.
+Only that account holds its NFT. Assets pass from the wallet to its new
+account, with exact temporary Permit2 approvals for the position manager.
+The factory has no administrator, upgrades, withdrawal destination parameter
+for the keeper, or general-purpose call interface. It does not change wallet
+delegation. The existing router remains the market catalog and source of
+pause flags, fee recipient and Uniswap dependencies.
+
+Existing positions are untouched. A user who wants to move an old position
+must explicitly close and reopen it. Each close and open has its own execution
+risks. Only the automated replacement inside a strategy is atomic. Ordinary
+manual opens and opt-ins to compounding alone use the existing router.
+
+### Authority and execution
+
+* `openStrategy` starts with rebalancing enabled and an explicit compounding
+  choice. The owner can change either permission using `setAutomation`.
+  New grants expire within one year and bind a 5–30% half-width in
+  USDG-per-share terms and a 1–50 basis point swap slippage limit. Ticks
+  round outward to the pool spacing. Each policy change resets observation
+  eligibility and preserves cooldowns.
+* The existing guard identifies a separate gas wallet and price signer.
+  The factory checks signatures binding chain, guard, catalog, pool, square
+  root price and time. The operator can only pass the current NFT, action
+  and signed samples. It cannot choose a recipient, range, pool or swap path.
+  An operator outage can delay execution. A compromised price source or
+  signer can supply bad reference prices. The spot check limits disagreement
+  but cannot guarantee a fair price.
+* A rebalance needs signed references at least 1% outside on one side,
+  spanning at least 30 minutes with gaps of at most 420 seconds. The latest
+  reference must be at most five minutes old. The current pool price must
+  be outside on that same side and within 49 basis points of the reference
+  in square root price. The keeper also checks sampled historical pool
+  prices off chain. This is sampled evidence and cannot establish continuous
+  time outside. Each account can rebalance once per 24 hours.
+* The account burns its old NFT, settles earned fees, swaps only proceeds
+  from that position against the same pool, mints a centered replacement
+  and sends change to the owner. The minimum output accounts for the pool
+  fee plus authorized slippage against the signed reference. The account
+  checks that both tokens enter the new position and at least 95% of the
+  post-swap value is invested. Failure reverts the entire operation.
+  Rebalancing can realize trading losses. A shallow pool may prevent it.
+* The existing 10% commission applies to realized LP fees, with fractional
+  carry across replacements. Net fees go to the owner unless compounding
+  is enabled. Standalone compounding has a one-hour cooldown and returns
+  unused change immediately. `getStrategy(oldId)` resolves the current NFT
+  or zero. `Rebalanced` links old and new IDs. A replacement emits a new
+  `PositionOpened` and is not an external cash contribution.
+* Owners can collect, exit or eject to themselves independently of the
+  keeper. For direct recovery, call `release()` on the individual account
+  from its owner wallet. The NFT returns intact, including unrealized fees.
+  No oracle, ERC-20 payout, treasury transfer or factory call is required.
+  This ends automation. `recoverToken` and `recoverNFT` return unrelated
+  assets to the owner. The active NFT must use `release`.
+
+### Verification and staging rollout
+
+Run `forge test --offline --match-contract ValariStrategyFactoryTest` for
+local Uniswap v4 integration tests. For an isolated fork using synthetic
+balances and signatures, run
+`RUN_ROBINHOOD_FORK=true forge test --match-contract ValariStrategyForkTest -vv`.
+The fork impersonates the catalog owner locally to install the test guard.
+
+Robinhood staging uses mainnet chain 4663. A dry run of
+`script/DeployValariStrategyFactory.s.sol` requires `VALARI_DEPLOY_CHAIN_ID=4663`,
+`VALARI_DEPLOYER`, `--sender` matching that address and `--rpc-url robinhood`.
+Omit `--broadcast` for simulation. The script checks the published code hashes
+and wiring of the existing staging catalog and guard. A live deployment
+creates only the factory and implementation. Record both verified addresses,
+code hashes and deployment block before configuring either service. The
+factory is public once deployed. Service flags control sponsorship, the
+worker and the app. They cannot revoke permission on chain. Changing the
+catalog keeper or pausing a pool stops new opens and delegated execution
+for affected accounts while preserving owner recovery.
