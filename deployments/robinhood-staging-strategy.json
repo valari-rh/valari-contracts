@@ -1,0 +1,25 @@
+{
+  "chainId": 4663,
+  "contract": "ValariStrategyFactory",
+  "address": "0xa0f0CeC8a9F0e0de027061C226f874c70Df72115",
+  "deployer": "0x09D08d66dF2ebE0DB3D589Ac528Fd589E064C5A2",
+  "transactionHash": "0x080eda9c5a11018d42b9025b6c231d315f26eff4f4ef9cf72a53c13b8fbf2c04",
+  "blockNumber": 140721491,
+  "blockHash": "0x9d48324f825d3edaefe78499c0e98dd3bcca48f41b580b376decf56b56e94cd0",
+  "gasUsed": 8159175,
+  "effectiveGasPriceWei": 21149100,
+  "runtimeBytes": 18422,
+  "runtimeKeccak256": "0x04a8571806ddbe05bf31a656c502676d5dd42853885ad1fa9346570b3e64442c",
+  "creationInputSha256": "869c5b569725b075ca351bc5716108decfd5370ea06e46d09eaf92d3dcaac6de",
+  "sourceCommit": "3d25ce2b838732f8f4f88a5e91e9f50f0f523908",
+  "guard": "0xB234201E1C874AB7dEC01ff28C3560eB5059Ba46",
+  "catalog": "0xACe224fcfa127c50bBFB6139c228040f2e83Bef3",
+  "implementation": {
+    "contract": "ValariPositionAccount",
+    "address": "0xc98Ce0524Ab6F0eD6B7DC40aC21b042AE0754456",
+    "runtimeBytes": 18620,
+    "runtimeKeccak256": "0x3df4bf938b99d402dfb1f4351a643024228f4aa59f44184e7f8f530f23f46595",
+    "module": "0xa0f0CeC8a9F0e0de027061C226f874c70Df72115"
+  },
+  "verifiedAtBlock": 140721722
+}
